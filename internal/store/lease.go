@@ -136,6 +136,12 @@ func promoteWaiterFor(tx *bbolt.Tx, resource string, now time.Time) (lease.Token
 	if !ok {
 		return 0, nil
 	}
+	if err := enforceQuota(tx, w.Holder, now, 1); err != nil {
+		if errors.Is(err, lease.ErrQuotaExceeded) {
+			return 0, nil
+		}
+		return 0, err
+	}
 	token, err := allocToken(tx)
 	if err != nil {
 		return 0, err
